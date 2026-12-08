@@ -173,12 +173,8 @@ section{z-index:1}#dust{z-index:2}
 }
 
 /* Reliable cinematic opening layer; hidden until the envelope is opened. */
-#openingFilm{position:fixed;inset:0;z-index:500;background:#170912;display:none;align-items:center;justify-content:center;opacity:0;transition:opacity .65s ease;}
-#openingFilm.active{display:flex;opacity:1;}
-#openingClip{width:100%;height:100%;object-fit:cover;background:#170912;}
 #skipOpening{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));z-index:2;border:1px solid rgba(232,215,174,.75);border-radius:30px;padding:10px 17px;background:rgba(30,10,20,.62);color:#fff4dc;font:500 11px Poppins,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;}
 #skipOpening:focus-visible{outline:2px solid #E8D7AE;outline-offset:4px;}
-@media(prefers-reduced-motion:reduce){#openingFilm{transition:none}}
 </style>
 </head>
 <body class="lock">
@@ -191,10 +187,6 @@ section{z-index:1}#dust{z-index:2}
 <symbol id="cres" viewBox="0 0 64 64"><path fill="currentColor" d="M40 8a24 24 0 1 0 14 40A20 20 0 0 1 40 8Z"/><path fill="currentColor" d="M50 14l2 5 5 .5-4 3.5 1.3 5-4.3-3-4.4 3 1.4-5-4-3.5 5-.5Z"/></symbol>
 </svg>
 <video id="bgv" muted loop playsinline preload="metadata" aria-hidden="true"></video>
-<div id="openingFilm" aria-hidden="true">
-  <video id="openingClip" muted playsinline preload="metadata"></video>
-  <button id="skipOpening" type="button" aria-label="Skip opening animation">Skip intro&nbsp; ›</button>
-</div>
 <canvas id="dust"></canvas>
 
 <!-- ENVELOPE -->
@@ -332,7 +324,7 @@ var CONFIG = {
            "Your presence and blessings will make our special occasion even more memorable."],
   secret:"Your presence is the most precious gift. We cannot wait to celebrate with you!",
   walima:{day:"Saturday", num:"09", month:"January 2027", time:"7:00 PM – 11:30 PM", venue:"The W Lawn", address:"SV Rd, Jogeshwari West, Mumbai, Maharashtra 400102"},
-  videos:{opening:"opening-watercolor.mp4",swing:"details-swing-latest.mp4"},   /* Keep both MP4 files beside this HTML file */
+  videos:{swing:"details-swing-latest.mp4"},   /* Keep the swing MP4 beside this HTML file */
   music:{src:""},   /* add a licensed audio URL to show the music toggle */
   share:{title:"Sohel & Sakina — Wedding Invitation", text:"You are warmly invited to celebrate with us."}
 };
@@ -413,26 +405,10 @@ function startMusic(){mOn=true;var m=$("mus");m.style.display="block";m.setAttri
  try{var A=window.AudioContext||window.webkitAudioContext;ac=new A();mg=ac.createGain();mg.gain.value=.16;var d=ac.createDelay();d.delayTime.value=.38;var f=ac.createGain();f.gain.value=.38;d.connect(f);f.connect(d);mg.connect(ac.destination);mg.connect(d);d.connect(ac.destination);setInterval(note,430)}catch(e){}}
 $("mus").onclick=function(){mOn=!mOn;if(au){mOn?au.play().catch(function(){}):au.pause()}else if(ac){mOn?ac.resume():ac.suspend()}this.setAttribute("aria-pressed",mOn);this.style.opacity=mOn?1:.55};
 
-/* ===== opening film -> looping swing background ===== */
-var bgv=$("bgv"),shown=false,openingFinished=false;
-var openingFilm=$("openingFilm"),openingClip=$("openingClip"),skipOpening=$("skipOpening");
+/* ===== looping swing background (no opening video) ===== */
+var bgv=$("bgv"),shown=false;
 if(C.videos&&C.videos.swing){bgv.src=C.videos.swing;bgv.load()}else{bgv.removeAttribute("src")}
-if(C.videos&&C.videos.opening){openingClip.src=C.videos.opening;openingClip.load()}
 function startMedia(){startMusic()}
-function finishOpeningFilm(){if(openingFinished)return;openingFinished=true;openingClip.pause();openingFilm.classList.remove("active");openingFilm.setAttribute("aria-hidden","true");setTimeout(function(){openingFilm.style.display="none";endIntro()},650)}
-function playOpeningFilm(){
-  if(!openingClip.getAttribute("src")){endIntro();return}
-  openingFinished=false;openingFilm.style.display="flex";openingFilm.setAttribute("aria-hidden","false");
-  requestAnimationFrame(function(){openingFilm.classList.add("active")});
-  /* Do not strand guests on a black screen if the MP4 is missing, unsupported, or blocked. */
-  var fallback=setTimeout(finishOpeningFilm,12000);
-  function finish(){clearTimeout(fallback);finishOpeningFilm()}
-  openingClip.onended=finish;openingClip.onerror=finish;openingClip.onstalled=finish;
-  openingClip.muted=true;openingClip.playsInline=true;
-  var playPromise=openingClip.play();
-  if(playPromise&&playPromise.catch)playPromise.catch(finish);
-  skipOpening.onclick=finish;
-}
 function endIntro(){if(shown)return;shown=true;$("env").style.display="none";document.body.classList.add("shown");var q=bgv.play();if(q&&q.catch)q.catch(function(){});heroIn();setup();$("asb").style.display="block"}
 
 /* ===== auto scroll ===== */
@@ -457,8 +433,8 @@ function heroIn(){document.body.classList.remove("lock");if(!G||RM)return;
  .from(".cue",{opacity:0,duration:1},2.8)}
 function openEnv(){if(opened)return;opened=true;startMedia();
  if(RM){endIntro();return}
- if(!G){playOpeningFilm();return}
- var tl=G.timeline({onComplete:function(){playOpeningFilm()}});
+ if(!G){endIntro();return}
+ var tl=G.timeline({onComplete:function(){endIntro()}});
  tl.to("#seal",{scale:1.18,duration:.5,ease:"power2.out",boxShadow:"0 0 50px 16px rgba(255,225,140,.95)"}).to("#seal",{scale:0,opacity:0,duration:.35})
   .to("#env > p,#env > h2,#openBtn",{opacity:0,duration:.6},"<")
   .to("#fl",{rotationX:180,duration:1.3,ease:"power2.inOut"},"-=.1").set("#fl",{zIndex:1},"-=.65")
